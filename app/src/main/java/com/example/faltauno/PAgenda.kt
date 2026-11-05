@@ -1,0 +1,120 @@
+package com.example.faltauno
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+@Composable
+fun PAgenda(
+    proximosPartidos: List<Reta> = DatosPrueba.listaRetas,
+    historial: List<HistorialPartido> = DatosPrueba.listaHistorial,
+    onPartidoClick: (Reta) -> Unit = {},
+    onInicioClick: () -> Unit = {},
+    onPerfilClick: () -> Unit = {}
+) {
+    // vista para consultar partidos inscritos e historial mediante modelos
+    Column(modifier = Modifier.fillMaxSize().background(Color.White)) {
+        Column(modifier = Modifier.weight(1f).padding(16.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                Image(
+                    painter = painterResource(id = R.drawable.logo_upv),
+                    contentDescription = "logos upv",
+                    modifier = Modifier.height(35.dp)
+                )
+            }
+            Text("🗓️ Mi agenda de retas", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), thickness = 1.dp, color = Color.Black)
+
+            Text("Próximos partidos confirmados:", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // renderizado dinamico de partidos confirmados
+            proximosPartidos.forEach { partido ->
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 6.dp)
+                        .clickable { onPartidoClick(partido) },
+                    shape = RoundedCornerShape(8.dp),
+                    border = BorderStroke(1.dp, Color.Gray),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFFEEEEEE))
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text("${partido.icono} ${partido.deporte} (${partido.formato})", fontWeight = FontWeight.Bold)
+                        Text("📍 ${partido.cancha}", fontWeight = FontWeight.Bold)
+                        Text("⏰ ${partido.fecha}, ${partido.horario}", fontWeight = FontWeight.Bold)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text("[Estado: ${partido.estado}]", fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+
+            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp), thickness = 1.dp, color = Color.Black)
+
+            Text("Partidos pasados (Historial):", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // renderizado dinamico del historial
+            historial.forEach { item ->
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                    shape = RoundedCornerShape(8.dp),
+                    border = BorderStroke(1.dp, Color.Gray),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFFEEEEEE))
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text(item.titulo, fontWeight = FontWeight.Bold)
+                        Text("[${item.impactoReputacion}]", fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+
+        // barra de navegacion inferior
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .clip(RoundedCornerShape(24.dp))
+                .background(Color(0xFFE0E0E0))
+                .padding(vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.clickable { onInicioClick() }
+            ) {
+                Text("🏠", fontSize = 20.sp)
+                Text("Inicio", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color.Black)
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("📅", fontSize = 20.sp)
+                Text("Agenda", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color(0xFFAFB42B))
+            }
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.clickable { onPerfilClick() }
+            ) {
+                Text("👤", fontSize = 20.sp)
+                Text("Perfil", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color.Black)
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true, name = "5. Agenda")
+@Composable
+fun PreviewAgenda() { PAgenda() }
