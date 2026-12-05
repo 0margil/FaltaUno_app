@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun PRegistro1(
-    onSiguienteClick: () -> Unit = {},
+    onSiguienteClick: (String, String) -> Unit = {_, _ -> }, // Línea modificada por Setien
     onLoginClick: () -> Unit = {}
 ) {
     // variables locales para que los campos sean interactivos al probar el apk
@@ -111,7 +111,7 @@ fun PRegistro1(
 
         // boton para avanzar a la configuracion del perfil
         Button(
-            onClick = onSiguienteClick,
+            onClick = {onSiguienteClick(nombre, correo) }, //Línea modificada por Setien
             modifier = Modifier
                 .fillMaxWidth(0.75f)
                 .height(48.dp),
@@ -136,12 +136,23 @@ fun PRegistro1(
 
 @Composable
 fun PRegistro2(
-    onFinalizarClick: () -> Unit = {}
+    onFinalizarClick: (String, List<String>) -> Unit = { _, _ -> }
 ) {
-    // estados interactivos para seleccionar deporte, dia y gestionar horarios
+    // estados interactivos para seleccionar deporte, dia, horas y gestionar horarios
     var deporteSeleccionado by remember { mutableStateOf("Básquetbol") }
     var diaIndexSeleccionado by remember { mutableIntStateOf(0) }
     val nombresDias = listOf("Lunes", "Martes", "Miércoles", "Jueves", "Viernes")
+
+    val listaHoras = listOf(
+        "7:00 AM", "8:00 AM", "9:00 AM", "10:00 AM", "11:00 AM",
+        "12:00 PM", "1:00 PM", "2:00 PM", "3:00 PM", "4:00 PM",
+        "5:00 PM", "6:00 PM", "7:00 PM", "8:00 PM"
+    )
+    var horaDesde by remember { mutableStateOf("11:00 AM") }
+    var horaHasta by remember { mutableStateOf("1:00 PM") }
+    var expandirDesde by remember { mutableStateOf(false) }
+    var expandirHasta by remember { mutableStateOf(false) }
+
     val horariosGuardados = remember {
         mutableStateListOf(
             "Lunes 11:00 AM - 1:00 PM",
@@ -250,28 +261,71 @@ fun PRegistro2(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // selectores simulados para el rango de horas
+        // selectores desplegables reales para el rango de horas
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
             Column {
                 Text("Desde:", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                Box(modifier = Modifier.border(1.dp, Color.Gray, RoundedCornerShape(4.dp)).padding(8.dp)) {
-                    Text("11:00 AM ⌄", fontSize = 12.sp)
+                Box {
+                    Box(
+                        modifier = Modifier
+                            .border(1.dp, Color.Gray, RoundedCornerShape(4.dp))
+                            .clickable { expandirDesde = true }
+                            .padding(8.dp)
+                    ) {
+                        Text("$horaDesde ⌄", fontSize = 12.sp)
+                    }
+                    DropdownMenu(
+                        expanded = expandirDesde,
+                        onDismissRequest = { expandirDesde = false }
+                    ) {
+                        listaHoras.forEach { hora ->
+                            DropdownMenuItem(
+                                text = { Text(hora) },
+                                onClick = {
+                                    horaDesde = hora
+                                    expandirDesde = false
+                                }
+                            )
+                        }
+                    }
                 }
             }
+
             Column {
                 Text("Hasta:", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                Box(modifier = Modifier.border(1.dp, Color.Gray, RoundedCornerShape(4.dp)).padding(8.dp)) {
-                    Text("1:00 PM ⌄", fontSize = 12.sp)
+                Box {
+                    Box(
+                        modifier = Modifier
+                            .border(1.dp, Color.Gray, RoundedCornerShape(4.dp))
+                            .clickable { expandirHasta = true }
+                            .padding(8.dp)
+                    ) {
+                        Text("$horaHasta ⌄", fontSize = 12.sp)
+                    }
+                    DropdownMenu(
+                        expanded = expandirHasta,
+                        onDismissRequest = { expandirHasta = false }
+                    ) {
+                        listaHoras.forEach { hora ->
+                            DropdownMenuItem(
+                                text = { Text(hora) },
+                                onClick = {
+                                    horaHasta = hora
+                                    expandirHasta = false
+                                }
+                            )
+                        }
+                    }
                 }
             }
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // boton que agrega dinamicamente el dia seleccionado a la lista inferior
+        // boton que agrega dinamicamente el dia y rango seleccionado a la lista inferior
         OutlinedButton(
             onClick = {
-                val nuevoHorario = "${nombresDias[diaIndexSeleccionado]} 11:00 AM - 1:00 PM"
+                val nuevoHorario = "${nombresDias[diaIndexSeleccionado]} $horaDesde - $horaHasta"
                 if (!horariosGuardados.contains(nuevoHorario)) {
                     horariosGuardados.add(nuevoHorario)
                 }
@@ -308,9 +362,9 @@ fun PRegistro2(
 
         Spacer(modifier = Modifier.weight(1f))
 
-        // boton final para concluir el registro
+        // boton final que envia el deporte y los horarios al ViewModel
         Button(
-            onClick = onFinalizarClick,
+            onClick = { onFinalizarClick(deporteSeleccionado, horariosGuardados.toList()) },
             modifier = Modifier.fillMaxWidth(0.8f).height(48.dp),
             shape = RoundedCornerShape(8.dp),
             border = BorderStroke(1.dp, Color.Black),

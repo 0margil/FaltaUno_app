@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun PLogin(
-    onLoginClick: () -> Unit = {},
+    onLoginClick: (String) -> Unit = {},
     onRegistroClick: () -> Unit = {}
 ) {
     // variables para almacenar las entradas de texto del usuario
@@ -129,7 +129,7 @@ fun PLogin(
             Spacer(modifier = Modifier.height(40.dp))
             // boton principal de accion para el inicio de sesion
             Button(
-                onClick = onLoginClick,
+                onClick = { onLoginClick(email) },
                 modifier = Modifier
                     .fillMaxWidth(0.8f)
                     .height(50.dp),

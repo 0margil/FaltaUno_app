@@ -1,4 +1,5 @@
 package com.example.faltauno
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,16 +18,36 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun PCrearReta(
+    mensajeDisponibles: String = "Según el horario elegido, hay 0 compañeros disponibles en la escuela.",
+    onHorarioCambiado: (dia: String, hora: String) -> Unit = { _, _ -> },
     onVolverClick: () -> Unit = {},
-    onPublicarClick: (deporte: String, cancha: String, horario: String, cupo: Int) -> Unit = { _, _, _, _ -> }
+    onPublicarClick: (deporte: String, cancha: String, horaInicio: String, horaFin: String, cupo: Int) -> Unit = { _, _, _, _, _ -> }
 ) {
-    // estados interactivos para los controles del formulario
     var deporteElegido by remember { mutableStateOf("Fútbol") }
     var canchaElegida by remember { mutableStateOf("Cancha techada UPV") }
     var cupoJugadores by remember { mutableIntStateOf(8) }
     var notificarDisponibles by remember { mutableStateOf(true) }
 
-    // pantalla de formulario para organizar un nuevo partido
+    val listaDias = listOf("Lunes", "Martes", "Miércoles", "Jueves", "Viernes")
+    val listaHoras = listOf(
+        "7:00 AM", "8:00 AM", "9:00 AM", "10:00 AM", "11:00 AM",
+        "12:00 PM", "1:00 PM", "2:00 PM", "3:00 PM", "4:00 PM",
+        "5:00 PM", "6:00 PM", "7:00 PM", "8:00 PM"
+    )
+
+    var diaElegido by remember { mutableStateOf("Lunes") }
+    var horaDesde by remember { mutableStateOf("11:00 AM") }
+    var horaHasta by remember { mutableStateOf("1:00 PM") }
+
+    var expandirDia by remember { mutableStateOf(false) }
+    var expandirDesde by remember { mutableStateOf(false) }
+    var expandirHasta by remember { mutableStateOf(false) }
+
+    // Consulta automaticamente a filtrar_horarios.php al abrir la pantalla o cambiar dia/hora
+    LaunchedEffect(diaElegido, horaDesde) {
+        onHorarioCambiado(diaElegido, horaDesde)
+    }
+
     Column(modifier = Modifier.fillMaxSize().background(Color.White).padding(16.dp)) {
         Text(
             "< Volver",
@@ -88,7 +109,7 @@ fun PCrearReta(
             }
         }
 
-        // bloque 2 seleccion de cancha (alterna opciones al tocarlo)
+        // bloque 2 seleccion de cancha
         Card(
             modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
             shape = RoundedCornerShape(12.dp),
@@ -120,7 +141,7 @@ fun PCrearReta(
             }
         }
 
-        // bloque 3 seleccion de dia y horario
+        // bloque 3 seleccion interactiva de dia y horario
         Card(
             modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
             shape = RoundedCornerShape(12.dp),
@@ -131,29 +152,91 @@ fun PCrearReta(
                 Text("3. ¿Cuándo?", fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    // Selector de Dia
                     Column {
                         Text("Día:", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        Box(modifier = Modifier.background(Color.White).border(1.dp, Color.Gray, RoundedCornerShape(4.dp)).padding(8.dp)) {
-                            Text("Hoy ⌄", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Box {
+                            Box(
+                                modifier = Modifier
+                                    .background(Color.White)
+                                    .border(1.dp, Color.Gray, RoundedCornerShape(4.dp))
+                                    .clickable { expandirDia = true }
+                                    .padding(8.dp)
+                            ) {
+                                Text("$diaElegido ⌄", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            }
+                            DropdownMenu(expanded = expandirDia, onDismissRequest = { expandirDia = false }) {
+                                listaDias.forEach { dia ->
+                                    DropdownMenuItem(
+                                        text = { Text(dia) },
+                                        onClick = {
+                                            diaElegido = dia
+                                            expandirDia = false
+                                        }
+                                    )
+                                }
+                            }
                         }
                     }
+
+                    // Selector Desde
                     Column {
                         Text("Desde:", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        Box(modifier = Modifier.background(Color.White).border(1.dp, Color.Gray, RoundedCornerShape(4.dp)).padding(8.dp)) {
-                            Text("12:00 PM ⌄", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Box {
+                            Box(
+                                modifier = Modifier
+                                    .background(Color.White)
+                                    .border(1.dp, Color.Gray, RoundedCornerShape(4.dp))
+                                    .clickable { expandirDesde = true }
+                                    .padding(8.dp)
+                            ) {
+                                Text("$horaDesde ⌄", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            }
+                            DropdownMenu(expanded = expandirDesde, onDismissRequest = { expandirDesde = false }) {
+                                listaHoras.forEach { hora ->
+                                    DropdownMenuItem(
+                                        text = { Text(hora) },
+                                        onClick = {
+                                            horaDesde = hora
+                                            expandirDesde = false
+                                        }
+                                    )
+                                }
+                            }
                         }
                     }
+
+                    // Selector Hasta
                     Column {
                         Text("Hasta:", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        Box(modifier = Modifier.background(Color.White).border(1.dp, Color.Gray, RoundedCornerShape(4.dp)).padding(8.dp)) {
-                            Text("01:00 PM ⌄", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Box {
+                            Box(
+                                modifier = Modifier
+                                    .background(Color.White)
+                                    .border(1.dp, Color.Gray, RoundedCornerShape(4.dp))
+                                    .clickable { expandirHasta = true }
+                                    .padding(8.dp)
+                            ) {
+                                Text("$horaHasta ⌄", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            }
+                            DropdownMenu(expanded = expandirHasta, onDismissRequest = { expandirHasta = false }) {
+                                listaHoras.forEach { hora ->
+                                    DropdownMenuItem(
+                                        text = { Text(hora) },
+                                        onClick = {
+                                            horaHasta = hora
+                                            expandirHasta = false
+                                        }
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
         }
 
-        // bloque 4 contador interactivo de cupo de jugadores
+        // bloque 4 contador interactivo de cupo
         Card(
             modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
             shape = RoundedCornerShape(12.dp),
@@ -171,9 +254,7 @@ fun PCrearReta(
                             .border(1.dp, Color.Gray)
                             .clickable { if (cupoJugadores > 2) cupoJugadores-- },
                         contentAlignment = Alignment.Center
-                    ) {
-                        Text("—", fontWeight = FontWeight.Bold)
-                    }
+                    ) { Text("—", fontWeight = FontWeight.Bold) }
                     Spacer(modifier = Modifier.width(12.dp))
                     Text("$cupoJugadores", fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.width(12.dp))
@@ -184,9 +265,7 @@ fun PCrearReta(
                             .border(1.dp, Color.Gray)
                             .clickable { if (cupoJugadores < 22) cupoJugadores++ },
                         contentAlignment = Alignment.Center
-                    ) {
-                        Text("+", fontWeight = FontWeight.Bold)
-                    }
+                    ) { Text("+", fontWeight = FontWeight.Bold) }
                     Spacer(modifier = Modifier.width(8.dp))
                     Text("Jugadores", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
@@ -195,9 +274,9 @@ fun PCrearReta(
 
         HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), thickness = 1.dp, color = Color.Black)
 
-        // seccion de filtro e invitacion automatica con checkbox funcional
+        // Invitacion inteligente conectada a filtrar_horarios.php
         Text("✨ Invitación Inteligente", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-        Text("Según el horario elegido, hay 10 compañeros disponibles en la escuela.", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text(mensajeDisponibles, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.clickable { notificarDisponibles = !notificarDisponibles }
@@ -211,10 +290,9 @@ fun PCrearReta(
 
         Spacer(modifier = Modifier.weight(1f))
 
-        // boton amarillo que envia los valores seleccionados al viewmodel
         Button(
             onClick = {
-                onPublicarClick(deporteElegido, canchaElegida, "12:00 PM - 01:00 PM", cupoJugadores)
+                onPublicarClick(deporteElegido, canchaElegida, horaDesde, horaHasta, cupoJugadores)
             },
             modifier = Modifier.fillMaxWidth(0.8f).height(48.dp).align(Alignment.CenterHorizontally),
             shape = RoundedCornerShape(8.dp),

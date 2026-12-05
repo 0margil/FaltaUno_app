@@ -1,12 +1,15 @@
 package com.example.faltauno
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -20,13 +23,22 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun PPerfil(
     usuario: Usuario = DatosPrueba.usuarioActual,
+    onEliminarHorario: (String) -> Unit = {},
+    onAgregarHorario: (String) -> Unit = {},
     onCerrarSesionClick: () -> Unit = {},
     onInicioClick: () -> Unit = {},
     onAgendaClick: () -> Unit = {}
 ) {
+    var mostrarDialogoHorario by remember { mutableStateOf(false) }
+
     // vista de perfil personal alimentada por la data class usuario
     Column(modifier = Modifier.fillMaxSize().background(Color.White)) {
-        Column(modifier = Modifier.weight(1f).padding(16.dp)) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp)
+        ) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 Image(
                     painter = painterResource(id = R.drawable.logo_upv),
@@ -77,15 +89,34 @@ fun PPerfil(
             Text("⏰ Mis horarios de disponibilidad", fontWeight = FontWeight.Bold, fontSize = 16.sp)
             Spacer(modifier = Modifier.height(8.dp))
 
-            // lista de horarios obtenida del objeto usuario
-            usuario.horariosLibres.forEach { horario ->
-                Text("[ $horario  ❌ ]", fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                Spacer(modifier = Modifier.height(4.dp))
+            // lista dinamica de horarios con opcion de eliminar
+            if (usuario.horariosLibres.isEmpty()) {
+                Text("Sin horarios registrados", fontSize = 13.sp, color = Color.Gray)
+            } else {
+                usuario.horariosLibres.forEach { horario ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 3.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("[ $horario ]", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = "❌",
+                            fontSize = 13.sp,
+                            modifier = Modifier
+                                .clickable { onEliminarHorario(horario) }
+                                .padding(horizontal = 6.dp)
+                        )
+                    }
+                }
             }
-            Spacer(modifier = Modifier.height(8.dp))
+
+            Spacer(modifier = Modifier.height(12.dp))
 
             OutlinedButton(
-                onClick = { /* abrir selector de horario */ },
+                onClick = { mostrarDialogoHorario = true },
                 modifier = Modifier.align(Alignment.CenterHorizontally),
                 shape = RoundedCornerShape(8.dp),
                 border = BorderStroke(1.dp, Color.Black)
@@ -100,7 +131,7 @@ fun PPerfil(
             Text("> Deporte Principal: [ ${usuario.deportePrincipal} ]", fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Text("> Editar Apodo", fontSize = 13.sp, fontWeight = FontWeight.Bold)
 
-            Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.height(24.dp))
 
             Button(
                 onClick = onCerrarSesionClick,
@@ -141,6 +172,56 @@ fun PPerfil(
                 Text("Perfil", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color(0xFFAFB42B))
             }
         }
+    }
+
+    // dialogo emergente para elegir dia y hora de disponibilidad
+    if (mostrarDialogoHorario) {
+        val dias = listOf("Lunes", "Martes", "Miércoles", "Jueves", "Viernes")
+        val horasInicio = listOf("9:00 AM", "10:00 AM", "11:00 AM", "12:00 PM", "1:00 PM", "2:00 PM", "3:00 PM", "4:00 PM")
+        val horasFin = listOf("10:00 AM", "11:00 AM", "12:00 PM", "1:00 PM", "2:00 PM", "3:00 PM", "4:00 PM", "5:00 PM")
+
+        var idxDia by remember { mutableStateOf(0) }
+        var idxHora by remember { mutableStateOf(2) }
+
+        AlertDialog(
+            onDismissRequest = { mostrarDialogoHorario = false },
+            title = { Text("Agregar horario libre", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Toca para cambiar el día:", fontSize = 12.sp, color = Color.Gray)
+                    OutlinedButton(
+                        onClick = { idxDia = (idxDia + 1) % dias.size },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Día: ${dias[idxDia]} ⌄", color = Color.Black, fontWeight = FontWeight.Bold)
+                    }
+                    Text("Toca para cambiar la hora:", fontSize = 12.sp, color = Color.Gray)
+                    OutlinedButton(
+                        onClick = { idxHora = (idxHora + 1) % horasInicio.size },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("${horasInicio[idxHora]} - ${horasFin[idxHora]} ⌄", color = Color.Black, fontWeight = FontWeight.Bold)
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val nuevo = "${dias[idxDia]} ${horasInicio[idxHora]} - ${horasFin[idxHora]}"
+                        onAgregarHorario(nuevo)
+                        mostrarDialogoHorario = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFF000))
+                ) {
+                    Text("Guardar", color = Color.Black, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { mostrarDialogoHorario = false }) {
+                    Text("Cancelar", color = Color.Black)
+                }
+            }
+        )
     }
 }
 

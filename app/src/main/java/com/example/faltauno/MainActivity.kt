@@ -1,10 +1,12 @@
 package com.example.faltauno
+
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
@@ -34,36 +36,52 @@ fun FaltaUnoApp(viewModel: FaltaUnoViewModel) {
 
             composable("login") {
                 PLogin(
-                    onLoginClick = { navController.navigate("inicio") },
+                    onLoginClick = { correoIngresado ->
+                        viewModel.iniciarSesionEnServidor(correoIngresado) {
+                            navController.navigate("inicio") {
+                                popUpTo("login") { inclusive = true }
+                            }
+                        }
+                    },
                     onRegistroClick = { navController.navigate("registro1") }
                 )
             }
 
             composable("registro1") {
                 PRegistro1(
-                    onSiguienteClick = { navController.navigate("registro2") },
-                    onLoginClick = { navController.popBackStack() } // Vuelve un paso atras en el historial
+                    onSiguienteClick = { nombreIngresado, correoIngresado ->
+                        viewModel.registrarUsuario(nombreIngresado, correoIngresado) {
+                            navController.navigate("registro2")
+                        }
+                    },
+                    onLoginClick = { navController.popBackStack() }
                 )
             }
 
             composable("registro2") {
                 PRegistro2(
-                    onFinalizarClick = {
-                        // Navega al inicio y limpia el historial para que no pueda retroceder al registro
-                        navController.navigate("inicio") {
-                            popUpTo("login") { inclusive = true }
+                    onFinalizarClick = { deporteElegido, listaHorarios ->
+                        viewModel.guardarHorariosUsuario(deporteElegido, listaHorarios) {
+                            // Navega al inicio y limpia el historial para que no pueda retroceder al registro
+                            navController.navigate("inicio") {
+                                popUpTo("login") { inclusive = true }
+                            }
                         }
                     }
                 )
             }
 
             composable("inicio") {
+                LaunchedEffect(Unit) {
+                    viewModel.cargarRetasDelServidor()
+                }
                 PInicial(
                     usuario = viewModel.usuarioActual,
                     retas = viewModel.listaRetas,
                     onUnirseClick = { reta ->
-                        viewModel.verDetallesReta(reta)
-                        navController.navigate("detalles")
+                        viewModel.unirseARetaEnServidor(reta) {
+                            navController.navigate("detalles")
+                        }
                     },
                     onCrearRetaClick = { navController.navigate("crear_reta") },
                     onAgendaClick = { navController.navigate("agenda") },
@@ -72,9 +90,12 @@ fun FaltaUnoApp(viewModel: FaltaUnoViewModel) {
             }
 
             composable("agenda") {
+                LaunchedEffect(Unit) {
+                    viewModel.cargarAgendaDelServidor()
+                }
                 PAgenda(
-                    proximosPartidos = viewModel.listaRetas,
-                    historial = viewModel.listaHistorial,
+                    proximosPartidos = viewModel.misRetasAgenda,
+                    historial = viewModel.miHistorialAgenda,
                     onPartidoClick = { reta ->
                         viewModel.verDetallesReta(reta)
                         navController.navigate("detalles")
@@ -87,6 +108,8 @@ fun FaltaUnoApp(viewModel: FaltaUnoViewModel) {
             composable("perfil") {
                 PPerfil(
                     usuario = viewModel.usuarioActual,
+                    onEliminarHorario = { horario -> viewModel.eliminarHorarioEnServidor(horario) },
+                    onAgregarHorario = { nuevo -> viewModel.agregarHorarioEnServidor(nuevo) },
                     onCerrarSesionClick = { viewModel.mostrarPopupSesion = true },
                     onInicioClick = { navController.navigate("inicio") },
                     onAgendaClick = { navController.navigate("agenda") }
@@ -95,11 +118,16 @@ fun FaltaUnoApp(viewModel: FaltaUnoViewModel) {
 
             composable("crear_reta") {
                 PCrearReta(
+                    mensajeDisponibles = viewModel.mensajeDisponibles,
+                    onHorarioCambiado = { dia, hora ->
+                        viewModel.consultarDisponibles(dia, hora)
+                    },
                     onVolverClick = { navController.popBackStack() },
-                    onPublicarClick = { deporte, cancha, horario, cupo ->
-                        viewModel.agregarNuevaReta(deporte, cancha, horario, cupo)
-                        navController.navigate("agenda") {
-                            popUpTo("inicio") // Evita que al regresar desde la agenda, se abra la creacion de reta otra vez
+                    onPublicarClick = { deporte, cancha, horaInicio, horaFin, cupo ->
+                        viewModel.publicarRetaEnServidor(deporte, cancha, horaInicio, horaFin, cupo) {
+                            navController.navigate("agenda") {
+                                popUpTo("inicio")
+                            }
                         }
                     }
                 )
@@ -133,7 +161,7 @@ fun FaltaUnoApp(viewModel: FaltaUnoViewModel) {
             PPopupCancelar(
                 onConfirmar = {
                     viewModel.confirmarCancelacionAsistencia()
-                    navController.popBackStack() // Saca al usuario de la pantalla de detalles despues de cancelar
+                    navController.popBackStack()
                 },
                 onVolver = { viewModel.mostrarPopupCancelar = false }
             )

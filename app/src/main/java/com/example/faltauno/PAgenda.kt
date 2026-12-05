@@ -1,10 +1,13 @@
 package com.example.faltauno
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -25,9 +28,13 @@ fun PAgenda(
     onInicioClick: () -> Unit = {},
     onPerfilClick: () -> Unit = {}
 ) {
-    // vista para consultar partidos inscritos e historial mediante modelos
     Column(modifier = Modifier.fillMaxSize().background(Color.White)) {
-        Column(modifier = Modifier.weight(1f).padding(16.dp)) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp)
+        ) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 Image(
                     painter = painterResource(id = R.drawable.logo_upv),
@@ -41,23 +48,26 @@ fun PAgenda(
             Text("Próximos partidos confirmados:", fontWeight = FontWeight.Bold, fontSize = 16.sp)
             Spacer(modifier = Modifier.height(8.dp))
 
-            // renderizado dinamico de partidos confirmados
-            proximosPartidos.forEach { partido ->
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 6.dp)
-                        .clickable { onPartidoClick(partido) },
-                    shape = RoundedCornerShape(8.dp),
-                    border = BorderStroke(1.dp, Color.Gray),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFFEEEEEE))
-                ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Text("${partido.icono} ${partido.deporte} (${partido.formato})", fontWeight = FontWeight.Bold)
-                        Text("📍 ${partido.cancha}", fontWeight = FontWeight.Bold)
-                        Text("⏰ ${partido.fecha}, ${partido.horario}", fontWeight = FontWeight.Bold)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text("[Estado: ${partido.estado}]", fontWeight = FontWeight.Bold)
+            if (proximosPartidos.isEmpty()) {
+                Text("Aún no tienes partidos confirmados.", fontSize = 13.sp, color = Color.Gray)
+            } else {
+                proximosPartidos.forEach { reta ->
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 6.dp)
+                            .clickable { onPartidoClick(reta) },
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, Color.Gray),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFFEEEEEE))
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp)) {
+                            Text("${reta.icono} ${reta.deporte} (${reta.formato})", fontWeight = FontWeight.Bold)
+                            Text("📍 ${reta.cancha}", fontWeight = FontWeight.Bold)
+                            Text("⏰ ${reta.fecha}, ${reta.horario}", fontWeight = FontWeight.Bold)
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text("[Estado: ${reta.estado}]", fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
@@ -67,23 +77,26 @@ fun PAgenda(
             Text("Partidos pasados (Historial):", fontWeight = FontWeight.Bold, fontSize = 16.sp)
             Spacer(modifier = Modifier.height(8.dp))
 
-            // renderizado dinamico del historial
-            historial.forEach { item ->
-                Card(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                    shape = RoundedCornerShape(8.dp),
-                    border = BorderStroke(1.dp, Color.Gray),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFFEEEEEE))
-                ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Text(item.titulo, fontWeight = FontWeight.Bold)
-                        Text("[${item.impactoReputacion}]", fontWeight = FontWeight.Bold)
+            if (historial.isEmpty()) {
+                Text("Sin partidos pasados todavía.", fontSize = 13.sp, color = Color.Gray)
+            } else {
+                historial.forEach { partido ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, Color.Gray),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFFEEEEEE))
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp)) {
+                            Text(partido.titulo, fontWeight = FontWeight.Bold)
+                            Text("[${partido.impactoReputacion}]", fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
         }
 
-        // barra de navegacion inferior
+        // barra de navegacion inferior con pestana agenda activa
         Row(
             modifier = Modifier
                 .fillMaxWidth()
