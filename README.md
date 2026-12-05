@@ -10,7 +10,7 @@ Aplicación móvil desarrollada para la comunidad de la **Universidad Politécni
 
 * **Backend (API):** PHP (PDO) sobre servidor Apache (XAMPP).
 
-* **Base de Datos:** MariaDB.
+* **Base de Datos:** MariaDB/MySql.
 
 ## 📁 Estructura del Repositorio
 
