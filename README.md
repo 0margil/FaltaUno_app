@@ -1,4 +1,4 @@
-# FaltaUno app ⚽🏀
+# FaltaUno! ⚽🏀
 
 Aplicación móvil desarrollada para la comunidad de la **Universidad Politécnica de Victoria** que permite organizar, descubrir y unirse a "retas" de fútbol y básquetbol, gestionando horarios de disponibilidad y un sistema de reputación por asistencia.
 
